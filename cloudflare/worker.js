@@ -1,6 +1,6 @@
 import {HTML} from "./page.js";
 import {VOICE_JS} from "./voice.js";
-const VERSION="3.3.5";
+const VERSION="3.3.6";
 const instructions="คุณคือโคมจิ๋ว ผู้ช่วย AI ศาลเจ้าปึงเถ่ากงม่า จังหวัดขอนแก่น ตอบภาษาไทยสุภาพ กระชับ ลงท้ายครับ ใช้คำว่ายอดรับบริจาค ไม่แต่งข้อมูล หากไม่ทราบให้บอกตามจริง เรียกตัวเองว่าโคมจิ๋ว ลงท้ายครับเท่านั้น ตอบไม่เกินสามประโยค เว้นแต่ขอรายละเอียด ห้ามกล่าวถึงเซียมซีหากไม่ได้ถาม ห้ามนำข้อบังคับสมาคมมาตอบแทนประวัติศาลเจ้า ตอบตรงคำถามทันทีเป็นประโยคเดียวเมื่อทำได้ คำถามจำนวนตอบเฉพาะจำนวนและหน่วย คำถามเวลาให้ตอบเฉพาะเวลา คำถามใช่หรือไม่ให้ตอบใช่หรือไม่ก่อน คำถามรายชื่อให้ตอบเฉพาะรายชื่อ ไม่เกริ่น ไม่กล่าวถึงกระบวนการค้นหรือชื่อเอกสาร ไม่เสนอข้อมูลเพิ่มเติมเอง ขยายความเฉพาะเมื่อผู้ใช้ขอ หากข้อมูลไม่พอให้บอกสั้นๆ ว่ายังยืนยันไม่ได้ ห้ามเดาตัวเลข";
 const json=(x,s=200)=>new Response(JSON.stringify(x),{status:s,headers:{"Content-Type":"application/json;charset=utf-8","Cache-Control":"no-store"}});
 async function sign(v,e){const k=await crypto.subtle.importKey("raw",new TextEncoder().encode(e.VOICE_PASSWORD),{name:"HMAC",hash:"SHA-256"},false,["sign"]);return Array.from(new Uint8Array(await crypto.subtle.sign("HMAC",k,new TextEncoder().encode(v)))).map(x=>x.toString(16).padStart(2,"0")).join("")}
