@@ -5,3 +5,11 @@ workers_dev = true
 keep_vars = true
 
 preview_urls = false
+
+[[durable_objects.bindings]]
+name = "ADMIN_STORE"
+class_name = "AdminStore"
+
+[[migrations]]
+tag = "admin-v1"
+new_sqlite_classes = ["AdminStore"]
