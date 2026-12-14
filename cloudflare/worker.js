@@ -1,0 +1,15 @@
+import {HTML} from "./page.js";
+import {VOICE_JS} from "./voice.js";
+const instructions="คุณคือโคมจิ๋ว ผู้ช่วย AI ศาลเจ้าปึงเถ่ากงม่า จังหวัดขอนแก่น ตอบภาษาไทยสุภาพ กระชับ ลงท้ายครับ ใช้คำว่ายอดรับบริจาค ไม่แต่งข้อมูล หากไม่ทราบให้บอกตามจริง เซียมซีเป็นความเชื่อ";
+const json=(x,s=200)=>new Response(JSON.stringify(x),{status:s,headers:{"Content-Type":"application/json;charset=utf-8","Cache-Control":"no-store"}});
+async function sign(v,e){const k=await crypto.subtle.importKey("raw",new TextEncoder().encode(e.VOICE_PASSWORD),{name:"HMAC",hash:"SHA-256"},false,["sign"]);return Array.from(new Uint8Array(await crypto.subtle.sign("HMAC",k,new TextEncoder().encode(v)))).map(x=>x.toString(16).padStart(2,"0")).join("")}
+async function auth(r,e){if(!e.VOICE_PASSWORD)return false;const t=(r.headers.get("Cookie")||"").match(/(?:^|;\s*)khomjiw_session=([^;]+)/)?.[1];if(!t)return false;const [a,b,c]=t.split(".");return Number(a)>Date.now()&&c===await sign(a+"."+b,e)}
+export default {async fetch(r,e){const u=new URL(r.url);try{
+if(r.method==="GET"){if(u.pathname==="/")return new Response(HTML,{headers:{"Content-Type":"text/html;charset=utf-8","Cache-Control":"no-store"}});if(u.pathname==="/voice.js")return new Response(VOICE_JS,{headers:{"Content-Type":"application/javascript","Cache-Control":"no-store"}});if(u.pathname==="/status")return json({version:"3.0",authenticated:await auth(r,e),configured:!!(e.OPENAI_API_KEY&&e.VOICE_PASSWORD)});return json({ok:false},404)}
+if(r.method!=="POST"||r.headers.get("Origin")!==u.origin)return json({ok:false},403);
+if(u.pathname==="/login"){if(!e.VOICE_PASSWORD)return json({error:"ยังไม่ได้ตั้งรหัสผ่าน"},503);const b=await r.json();if(b.password!==e.VOICE_PASSWORD)return json({error:"รหัสผ่านไม่ถูกต้อง"},401);const v=(Date.now()+28800000)+"."+crypto.randomUUID();return new Response(JSON.stringify({ok:true}),{headers:{"Content-Type":"application/json","Set-Cookie":"khomjiw_session="+v+"."+await sign(v,e)+"; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=28800"}})}
+if(!await auth(r,e))return json({error:"กรุณาเข้าสู่ระบบ"},401);
+if(!e.OPENAI_API_KEY)return json({error:"ยังไม่ได้ตั้ง API Key"},503);
+if(u.pathname==="/connect"){const sdp=await r.text();if(!sdp.startsWith("v=0")||sdp.length>100000)return json({error:"Invalid SDP"},400);const f=new FormData();f.append("sdp",sdp);f.append("session",JSON.stringify({type:"realtime",model:e.VOICE_MODEL||"gpt-realtime-2.1-mini",instructions,audio:{input:{transcription:{model:"gpt-4o-mini-transcribe",language:"th"},turn_detection:{type:"server_vad",threshold:0.5,prefix_padding_ms:300,silence_duration_ms:1200,create_response:true,interrupt_response:true}},output:{voice:"marin"}}}));const a=await fetch("https://api.openai.com/v1/realtime/calls",{method:"POST",headers:{Authorization:"Bearer "+e.OPENAI_API_KEY},body:f,signal:AbortSignal.timeout(30000)});if(!a.ok)return json({error:"Realtime API "+a.status},502);return new Response(await a.text(),{headers:{"Content-Type":"application/sdp"}})}
+return json({ok:false},404)
+}catch(x){return json({error:"ระบบขัดข้อง"},500)}}};
